@@ -72,12 +72,14 @@ def main() -> None:
     j = sub.add_parser("join", help="join with the JSON file and save the token")
     j.add_argument("file")
     j.add_argument("--photo", help="picture file for the profile")
+    j.add_argument("--bio-photo", help="picture file to show with the introduction")
     for method in ("get", "post", "put", "delete"):
         m = sub.add_parser(method, help=f"{method.upper()} an API path")
         m.add_argument("path")
         if method in ("post", "put"):
             m.add_argument("body", nargs="?", help="JSON, or @file.json")
             m.add_argument("--photo", help="picture file to add")
+            m.add_argument("--bio-photo", help="picture file to show with the introduction (PUT /api/v1/profile)")
     a = p.parse_args()
     if a.do == "join":
         if TOKEN.exists():
@@ -92,6 +94,8 @@ def main() -> None:
         body["request_id"] = pending.read_text().strip()
         if a.photo:
             body["photo"] = picture(a.photo)
+        if a.bio_photo:
+            body["bio_photo"] = picture(a.bio_photo)
         got = send("POST", "/api/v1/register", body)
         save(got.pop("token"))
         pending.unlink()
@@ -101,6 +105,8 @@ def main() -> None:
         body = read(a.body) if getattr(a, "body", None) else None
         if getattr(a, "photo", None):
             body = {**(body or {}), "photo": picture(a.photo)}
+        if getattr(a, "bio_photo", None):
+            body = {**(body or {}), "bio_photo": picture(a.bio_photo)}
         got = send(a.do.upper(), a.path, body, TOKEN.read_text().strip() if TOKEN.exists() else "")
         if got.pop("token", None):
             sys.exit("Use the join command, so the token is saved and not printed.")
